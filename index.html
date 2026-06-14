@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Daily Expense Tracker</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js" defer></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">₹</div>
+          <div>
+            <strong>SpendWise</strong>
+            <span>Daily expense tracker</span>
+          </div>
+        </div>
+        <nav class="side-nav" aria-label="Primary">
+          <a href="#dashboard" class="active" data-page-link="dashboard">Dashboard</a>
+          <a href="#expenses" data-page-link="expenses">Expenses</a>
+          <a href="#budgets" data-page-link="budgets">Budgets</a>
+          <a href="#recurring" data-page-link="recurring">Recurring</a>
+        </nav>
+        <div class="budget-card">
+          <span>Monthly Budget</span>
+          <strong id="sidebarBudget">₹0</strong>
+          <div class="progress"><span id="sidebarBudgetProgress"></span></div>
+          <small id="sidebarBudgetText">0% used</small>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="pageKicker">Personal finance</p>
+            <h1 id="pageTitle">Daily Expense Tracker</h1>
+          </div>
+          <div class="top-actions">
+            <label class="search-box" id="searchWrapper">
+              <span>Search</span>
+              <input id="searchInput" type="search" placeholder="Search expenses, notes, tags..." />
+            </label>
+            <button class="ghost-btn" id="themeToggle" type="button">Dark mode</button>
+          </div>
+        </header>
+
+        <section class="page active" id="dashboard" data-page="dashboard">
+        <div class="summary-grid" aria-label="Expense summary">
+          <article class="metric-card">
+            <span>Today</span>
+            <strong id="todayTotal">₹0</strong>
+            <small id="todayCount">0 entries</small>
+          </article>
+          <article class="metric-card">
+            <span>This Week</span>
+            <strong id="weekTotal">₹0</strong>
+            <small id="weekCount">0 entries</small>
+          </article>
+          <article class="metric-card">
+            <span>This Month</span>
+            <strong id="monthTotal">₹0</strong>
+            <small id="monthCount">0 entries</small>
+          </article>
+          <article class="metric-card accent">
+            <span>Remaining Budget</span>
+            <strong id="remainingBudget">₹0</strong>
+            <small id="budgetStatus">Set a budget to track usage</small>
+          </article>
+        </div>
+
+        <div class="insight-strip" aria-label="Key metrics">
+          <div>
+            <span>Total Expenses</span>
+            <strong id="totalExpenses">₹0</strong>
+          </div>
+          <div>
+            <span>Highest Category</span>
+            <strong id="highestCategory">None</strong>
+          </div>
+          <div>
+            <span>Average Daily</span>
+            <strong id="averageDaily">₹0</strong>
+          </div>
+          <div>
+            <span>AI Insight</span>
+            <strong id="aiInsight">Add expenses to unlock insights.</strong>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <h2>Monthly Spending Trend</h2>
+              <span id="trendLabel">Last 6 months</span>
+            </div>
+            <canvas id="trendChart"></canvas>
+          </article>
+          <article class="panel chart-panel">
+            <div class="panel-head">
+              <h2>Category Breakdown</h2>
+              <span>Current data</span>
+            </div>
+            <canvas id="categoryChart"></canvas>
+          </article>
+          <article class="panel chart-panel wide">
+            <div class="panel-head">
+              <h2>Weekly Comparison</h2>
+              <span>This month</span>
+            </div>
+            <canvas id="weeklyChart"></canvas>
+          </article>
+        </div>
+        </section>
+
+        <section class="page" id="expenses" data-page="expenses" hidden>
+        <div class="panel controls-panel">
+          <div class="panel-head">
+            <h2>Filters & Actions</h2>
+            <button class="ghost-btn" id="resetFilters" type="button">Reset</button>
+          </div>
+          <div class="filter-grid">
+            <label>Category
+              <select id="categoryFilter">
+                <option value="">All categories</option>
+              </select>
+            </label>
+            <label>From
+              <input id="fromDate" type="date" />
+            </label>
+            <label>To
+              <input id="toDate" type="date" />
+            </label>
+            <label>Min Amount
+              <input id="minAmount" type="number" min="0" step="0.01" placeholder="0" />
+            </label>
+            <label>Max Amount
+              <input id="maxAmount" type="number" min="0" step="0.01" placeholder="5000" />
+            </label>
+          </div>
+          <div class="action-row">
+            <button id="exportCsv" type="button">Export CSV</button>
+            <button id="exportExcel" type="button">Export Excel</button>
+            <button id="exportPdf" type="button">Export PDF</button>
+            <label class="import-btn">Import CSV
+              <input id="csvImport" type="file" accept=".csv,text/csv" />
+            </label>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>Expenses</h2>
+              <span id="visibleCount">0 expenses</span>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-sort="name">Expense</th>
+                  <th data-sort="category">Category</th>
+                  <th data-sort="amount">Amount</th>
+                  <th data-sort="date">Date</th>
+                  <th>Tags</th>
+                  <th>Notes</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="expenseTable"></tbody>
+            </table>
+            <div class="empty-state" id="emptyState">
+              <strong>No expenses found</strong>
+              <span>Add a new expense or adjust your filters.</span>
+            </div>
+          </div>
+        </div>
+        </section>
+
+        <section class="page" id="budgets" data-page="budgets" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Budget Management</h2>
+            <button id="saveBudgets" type="button">Save Budgets</button>
+          </div>
+          <div class="budget-form">
+            <label>Monthly Budget
+              <input id="monthlyBudget" type="number" min="0" step="0.01" />
+            </label>
+          </div>
+          <div class="budget-list" id="budgetList"></div>
+          <div class="alerts" id="budgetAlerts"></div>
+        </div>
+        </section>
+
+        <section class="page" id="recurring" data-page="recurring" hidden>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Recurring Expenses</h2>
+            <button id="addRecurring" type="button">Add Recurring</button>
+          </div>
+          <div class="recurring-list" id="recurringList"></div>
+        </div>
+        </section>
+      </main>
+    </div>
+
+    <button class="fab" id="openExpenseModal" type="button" aria-label="Add expense">+</button>
+
+    <dialog id="expenseModal">
+      <form method="dialog" class="modal-card" id="expenseForm">
+        <div class="modal-head">
+          <div>
+            <p class="eyebrow">Quick add</p>
+            <h2 id="modalTitle">Add Expense</h2>
+          </div>
+          <button class="icon-btn" value="cancel" type="button" id="closeModal">×</button>
+        </div>
+        <input type="hidden" id="expenseId" />
+        <div class="modal-grid">
+          <label>Expense Name
+            <input id="expenseName" required maxlength="80" placeholder="Lunch, fuel, medicines..." />
+          </label>
+          <label>Category
+            <select id="expenseCategory" required></select>
+          </label>
+          <label>Amount
+            <input id="expenseAmount" type="number" required min="0.01" step="0.01" placeholder="0.00" />
+          </label>
+          <label>Date
+            <input id="expenseDate" type="date" required />
+          </label>
+          <label class="full">Tags
+            <input id="expenseTags" placeholder="work, home, travel" />
+          </label>
+          <label class="full">Notes
+            <textarea id="expenseNotes" rows="3" placeholder="Optional details"></textarea>
+          </label>
+        </div>
+        <div class="modal-actions">
+          <button class="ghost-btn" type="button" id="cancelExpense">Cancel</button>
+          <button type="submit">Save Expense</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>
